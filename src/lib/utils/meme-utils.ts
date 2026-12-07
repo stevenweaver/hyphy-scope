@@ -179,7 +179,7 @@ export function getMemeTileSpecs(resultsJson: MemeResults, pvalueThreshold: numb
   ];
 }
 
-export function getMemeSiteTableData(resultsJson: MemeResults, pvalueThreshold: number): [MemeSiteData[], any[], any] {
+export function getMemeSiteTableData(resultsJson: MemeResults, pvalueThreshold: number): [MemeSiteData[], Record<string, string>, any] {
   const attrs = getMemeAttributes(resultsJson);
   const siteInfo: MemeSiteData[] = [];
   let index = 0;
