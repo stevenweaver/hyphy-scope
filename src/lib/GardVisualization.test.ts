@@ -5,6 +5,7 @@ import GardVisualization from './GardVisualization.svelte';
 // Real GARD.bf output (HyPhy 2.5.103 and an older release), not hand-written.
 import noBreakpoints from '../test/fixtures/gard/gard-aa-no-breakpoints.json';
 import oneBreakpoint from '../test/fixtures/gard/gard-nuc-one-breakpoint.json';
+import simBreakpoint from '../test/fixtures/gard/gard-sim-one-breakpoint.json';
 import twoBreakpoints from '../test/fixtures/gard/gard-flu-two-breakpoints.json';
 
 vi.mock('./PhylogeneticTreeViewer.svelte', async () => ({
@@ -61,11 +62,34 @@ describe('GardVisualization with real GARD.bf output', () => {
     render(GardVisualization, { props: { data: twoBreakpoints } });
     const rows = screen.getAllByTestId('gard-fragment-row');
     expect(rows).toHaveLength(3);
-    expect(rows[0].textContent).toContain('1');
-    expect(rows[0].textContent).toContain('696');
-    expect(rows[1].textContent).toContain('697');
-    expect(rows[1].textContent).toContain('1250');
-    expect(rows[2].textContent).toContain('1698');
+    const cells = rows.map((r) => Array.from(r.querySelectorAll('td')).map((td) => td.textContent!.trim()));
+    // fragments tile the alignment: 1698 sites, breakpoints after sites 697 and 1251
+    expect(cells.map((c) => c.slice(1, 4))).toEqual([
+      ['1', '697', '697'],
+      ['698', '1251', '554'],
+      ['1252', '1698', '447']
+    ]);
+  });
+
+  it('places breakpoints where HyPhy 2.5.101 fit its partitions', () => {
+    // This run's own NEXUS (recomb12.fas.best-gard) declares span_1 = 1-149 and
+    // span_2 = 150-300 although breakpointData.bps says [1,148] and [149,300].
+    render(GardVisualization, { props: { data: simBreakpoint } });
+    const rows = screen.getAllByTestId('gard-fragment-row');
+    const cells = rows.map((r) => Array.from(r.querySelectorAll('td')).map((td) => td.textContent!.trim()));
+    expect(cells.map((c) => c.slice(1, 3))).toEqual([['1', '149'], ['150', '300']]);
+    const bp = screen.getAllByTestId('gard-breakpoint-row');
+    expect(bp).toHaveLength(1);
+    expect(bp[0].textContent).toContain('149');
+    expect(bp[0].textContent).toContain('0.9883');
+  });
+
+  it('keeps ranges from HyPhy 2.5.102+, which already match the partitions', () => {
+    render(GardVisualization, { props: { data: oneBreakpoint } });
+    const rows = screen.getAllByTestId('gard-fragment-row');
+    const cells = rows.map((r) => Array.from(r.querySelectorAll('td')).map((td) => td.textContent!.trim()));
+    // improvements breakpoint 245, bps [1,246] and [247,402]
+    expect(cells.map((c) => c.slice(1, 3))).toEqual([['1', '246'], ['247', '402']]);
   });
 
   it('shows breakpoint support from siteBreakPointSupport', () => {

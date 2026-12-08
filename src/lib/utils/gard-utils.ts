@@ -11,7 +11,12 @@
  *    {"0": {"newickString": ...}} and `improvements` holds one placeholder
  *    entry, {"0": {"breakpoints": null, "deltaAICc": 0}};
  *  - `bps` coordinates can be strings ([["1","187"]]);
- *  - older files have no bestModelAICc.
+ *  - older files have no bestModelAICc;
+ *  - before HyPhy 2.5.102 the `bps` ranges were one site short of the
+ *    partitions GARD actually fit (the NEXUS it wrote, e.g. 1-149 while bps said
+ *    [1,148]; fixed in HyPhy PR #2010). The breakpoint list in `improvements`
+ *    ("last site left of the breakpoint", 0-based) is correct in every release,
+ *    so fragment ranges are rebuilt from it when it is available.
  */
 
 export interface GardFragment {
@@ -94,6 +99,20 @@ function treeList(data: any): (string | null)[] {
   return sortedKeys(trees).map((k) => trees[k]?.newickString ?? null);
 }
 
+/**
+ * 0-based index of the last site left of each breakpoint in the best model,
+ * from the `improvements` entry that has that many breakpoints.
+ */
+function bestModelCuts(data: any, breakpointCount: number): number[] | null {
+  if (breakpointCount < 1) return null;
+  const entry = data?.improvements?.[String(breakpointCount - 1)];
+  const bps = entry?.breakpoints;
+  if (!Array.isArray(bps) || bps.length !== breakpointCount) return null;
+  const cuts = bps.map((b: unknown) => toNumber(Array.isArray(b) ? b[0] : b));
+  if (cuts.some((c) => c === null)) return null;
+  return cuts as number[];
+}
+
 /** One entry per fragment (partition) of the best model, in alignment order. */
 export function getGardFragments(data: any): GardFragment[] {
   const bd = data?.breakpointData;
@@ -115,6 +134,16 @@ export function getGardFragments(data: any): GardFragment[] {
       length: end - start + 1,
       tree,
       treeLength: newickTreeLength(tree)
+    });
+  }
+
+  const cuts = bestModelCuts(data, fragments.length - 1);
+  if (cuts) {
+    const lastSite = toNumber(data?.input?.['number of sites']) ?? fragments[fragments.length - 1].end;
+    fragments.forEach((f, i) => {
+      f.start = i === 0 ? 1 : cuts[i - 1] + 2;
+      f.end = i < cuts.length ? cuts[i] + 1 : lastSite;
+      f.length = f.end - f.start + 1;
     });
   }
 
@@ -142,15 +171,12 @@ export function getGardBreakpoints(data: any): GardBreakpoint[] {
   const out: GardBreakpoint[] = [];
   for (let i = 0; i < fragments.length - 1; i++) {
     const position = fragments[i].end;
-    // GARD.bf keys support by the 0-based index of the last site left of the
-    // breakpoint; releases differ by one, so take the larger of the two.
-    const candidates = [position - 1, position]
-      .map((p) => toNumber(support[p]))
-      .filter((v): v is number => v !== null);
+    // siteBreakPointSupport is keyed by the 0-based index of the last site left of the breakpoint.
+    const value = toNumber(support[position - 1]);
     out.push({
       index: i + 1,
       position,
-      support: candidates.length ? Math.max(...candidates) : null
+      support: value
     });
   }
   return out;
