@@ -139,4 +139,11 @@ describe('GardVisualization with real GARD.bf output', () => {
     render(GardVisualization, { props: { data: noBreakpoints } });
     expect(noBreakpoints).toEqual(copy);
   });
+
+  it('omits the search-space share when it would exceed 100%', () => {
+    // 1554 models examined against a 149-model space is not a meaningful percentage.
+    const { container } = render(GardVisualization, { props: { data: noBreakpoints } });
+    expect(container.textContent).not.toMatch(/was explored by the genetic algorithm/);
+    expect(container.textContent).not.toMatch(/\d{4}\.\d+%/);
+  });
 });

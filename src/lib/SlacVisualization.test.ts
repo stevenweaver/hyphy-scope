@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/svelte';
+import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
 import SlacVisualization from './SlacVisualization.svelte';
 import { parseSlacSites, countSelection } from './utils/slac-utils';
 import yokoyama from '../test/fixtures/slac-yokoyama.json';
@@ -71,5 +71,18 @@ describe('SLAC selection counts', () => {
     const sites = parseSlacSites(d);
     expect(sites[0].pNegative).toBe(0);
     expect(countSelection(sites, 0.1).negative).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe('SLAC plot selector', () => {
+  it('draws the plots that become visible when the selector changes', async () => {
+    const { container } = render(SlacVisualization, { props: { data: cd2 } });
+    const select = container.querySelector('#visualization-type') as HTMLSelectElement;
+    await fireEvent.change(select, { target: { value: 'all' } });
+    await waitFor(() => {
+      const plots = container.querySelectorAll('.plot-container');
+      expect(plots).toHaveLength(3);
+      plots.forEach((p) => expect(p.children.length).toBeGreaterThan(0));
+    });
   });
 });

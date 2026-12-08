@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import * as Plot from "@observablehq/plot";
   import { parseSlacSites, classifySite, countSelection } from './utils/slac-utils';
 
@@ -288,8 +288,11 @@
     mounted = true;
   });
 
+  // Re-run when the plot selector changes too: the containers for newly selected plots are
+  // only created by the DOM update that follows, so wait for it before drawing into them.
   $: if (mounted && siteData.length > 0) {
-    renderPlots();
+    selectedVisualization;
+    tick().then(renderPlots);
   }
 
   function renderPlots() {

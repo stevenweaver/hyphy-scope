@@ -224,6 +224,13 @@ export function getGardSummary(data: any): GardSummary {
     for (let k = 0; k < fragments.length; k++) searchSpace += binomial(potentialBreakpoints, k + 1);
   }
 
+  // The search space is sized from the breakpoints found, so a run that finds none
+  // (or few) can have examined more models than that space holds. A share above 100%
+  // is meaningless, so it is reported as unavailable.
+  const rawExplored =
+    modelsExamined !== null && searchSpace ? (100 * modelsExamined) / searchSpace : null;
+  const percentExplored = rawExplored !== null && rawExplored <= 100 ? rawExplored : null;
+
   const deltaVsNull =
     baselineScore !== null && bestModelAICc !== null ? baselineScore - bestModelAICc : null;
   const deltaVsSingleTree =
@@ -237,8 +244,7 @@ export function getGardSummary(data: any): GardSummary {
     modelsExamined,
     potentialBreakpoints,
     searchSpace,
-    percentExplored:
-      modelsExamined !== null && searchSpace ? (100 * modelsExamined) / searchSpace : null,
+    percentExplored,
     modelsPerSecond:
       modelsExamined !== null && timeElapsed ? modelsExamined / timeElapsed : null,
     timeElapsed,
