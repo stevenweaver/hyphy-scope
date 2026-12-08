@@ -1,6 +1,7 @@
 // Export all components here
 export { default as HelloWorld } from './HelloWorld.svelte';
 export { default as FelVisualization } from './FelVisualization.svelte';
+export { default as ContrastFelVisualization } from './ContrastFelVisualization.svelte';
 export { default as SimpleFelVisualization } from './SimpleFelVisualization.svelte';
 export { default as MemeVisualization } from './MemeVisualization.svelte';
 export { default as AbsrelVisualization } from './AbsrelVisualization.svelte';
@@ -18,6 +19,8 @@ export { default as AxomemeVisualization } from './AxomemeVisualization.svelte';
 
 // Export utilities
 export * from './utils/fel-plots.js';
+export * from './utils/contrast-fel-utils.js';
+export * from './utils/contrast-fel-plots.js';
 export * from './utils/meme-utils.js';
 export * from './utils/meme-plots.js';
 export * from './utils/absrel-utils.js';
