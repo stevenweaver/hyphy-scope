@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
+  import { escapeHtml } from './utils/escape-html';
   import * as _ from 'lodash-es';
   import { 
     getFelPlotOptions,
@@ -151,7 +152,7 @@
       format[headers[6][0]] = (d: number) => d.toFixed(3);
     }
     headers.push(["class", `Site classification at p<=${pvalueThreshold}`]); 
-    format["class"] = (d: string) => `<span style="color:${COLORS[d as keyof typeof COLORS]}">${d}</span>`;
+    format["class"] = (d: string) => `<span style="color:${COLORS[d as keyof typeof COLORS] ?? 'inherit'}">${escapeHtml(d)}</span>`;
 
     _.each(resultsJson.MLE.content, (data, part) => {
       const siteLookup = resultsJson["data partitions"][part].coverage[0];
@@ -400,7 +401,7 @@
   }
 
   function formatValue(value: any, formatter: (v: any) => any): string {
-    return formatter ? formatter(value) : String(value);
+    return formatter ? formatter(value) : escapeHtml(value);
   }
 </script>
 

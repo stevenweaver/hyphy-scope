@@ -7,6 +7,7 @@
 
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { escapeHtml } from './utils/escape-html';
   import * as d3 from 'd3';
   import type { AbsrelResults, AbsrelBranchData, AbsrelSiteData } from './utils/absrel-utils.js';
   import { 
@@ -731,16 +732,16 @@
           const metricValue = plotType === 'positive-selection' ? (d.EBF || d.ER) : d.ER;
           
           const tooltipContent = `
-            <div style="font-weight: bold; margin-bottom: 4px;">${d.branch}</div>
-            <div>Site: ${d.site}</div>
-            <div>${metricLabel}: ${metricValue.toFixed(2)}</div>
+            <div style="font-weight: bold; margin-bottom: 4px;">${escapeHtml(d.branch)}</div>
+            <div>Site: ${escapeHtml(d.site)}</div>
+            <div>${metricLabel}: ${Number(metricValue).toFixed(2)}</div>
             <div style="margin-top: 4px; padding-top: 4px; border-top: 1px solid rgba(255,255,255,0.2);">
               <div>Substitutions:</div>
-              <div style="margin-left: 8px;">Total: ${d.subs || 0}</div>
-              <div style="margin-left: 8px;">Synonymous: ${d.syn_subs || 0}</div>
-              <div style="margin-left: 8px;">Non-synonymous: ${d.nonsyn_subs || 0}</div>
+              <div style="margin-left: 8px;">Total: ${escapeHtml(d.subs || 0)}</div>
+              <div style="margin-left: 8px;">Synonymous: ${escapeHtml(d.syn_subs || 0)}</div>
+              <div style="margin-left: 8px;">Non-synonymous: ${escapeHtml(d.nonsyn_subs || 0)}</div>
             </div>
-            ${d.from && d.to ? `<div style="margin-top: 4px;">Codon: ${d.from} → ${d.to}</div>` : ''}
+            ${d.from && d.to ? `<div style="margin-top: 4px;">Codon: ${escapeHtml(d.from)} → ${escapeHtml(d.to)}</div>` : ''}
           `;
           
           tooltip.innerHTML = tooltipContent;
