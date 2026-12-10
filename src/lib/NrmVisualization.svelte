@@ -123,6 +123,7 @@
             width: 560,
             height: 300,
             marginLeft: 50,
+            marginTop: 30,
             x: { label: null, domain: result.characters },
             y: { label: 'Equilibrium frequency', grid: true },
             fx: { label: null, domain: result.models.map((m) => m.name) },
@@ -303,8 +304,9 @@
           </table>
         </div>
         <p class="description">
-          Rate matrix (Q) for <code>{rateModel}</code>. The A&harr;G rate is the reference (1.0) for
-          identifiability; cell shading is proportional to the rate.
+          Rate matrix (Q) for <code>{rateModel}</code>; rows are the character substituted from, columns the
+          character substituted to. The A&rarr;G rate is fixed at 1.0 for identifiability; cell shading is
+          proportional to the rate.
         </p>
       {/if}
     </div>
