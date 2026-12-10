@@ -83,6 +83,11 @@ describe('parseNrm', () => {
     expect(out).not.toContain('Cat:0.264806');
   });
 
+  it('keeps the root marker out of the branch table used for colouring', () => {
+    const r = parseNrm(primates)!;
+    for (const b of r.branches) for (const v of Object.values(b.lengths)) expect(v).toBeGreaterThanOrEqual(0);
+  });
+
   it('parses the larger example too', () => {
     const r = parseNrm(plasmodium)!;
     expect(r.models).toHaveLength(4);

@@ -52,7 +52,10 @@
     result && result.newick
       ? {
           input: { trees: { '0': newickWithModelLengths(result.newick, result, treeModel) } },
-          'branch attributes': data['branch attributes']
+          // Only real branch lengths: HyPhy's -1 against the root would stretch the colour scale
+          'branch attributes': {
+            '0': Object.fromEntries(result.branches.map((b) => [b.name, b.lengths]))
+          }
         }
       : null;
 
@@ -122,7 +125,7 @@
             marginLeft: 50,
             x: { label: null, domain: result.characters },
             y: { label: 'Equilibrium frequency', grid: true },
-            fx: { label: null },
+            fx: { label: null, domain: result.models.map((m) => m.name) },
             color: { legend: true, domain: result.models.map((m) => m.name) },
             marks: [
               Plot.barY(rows, { x: 'base', y: 'freq', fill: 'model', fx: 'model', title: (d: any) => `${d.model} ${d.base}: ${d.freq.toFixed(4)}` }),
@@ -407,7 +410,7 @@
   th, td { padding: 0.4rem 0.6rem; border-bottom: 1px solid #e5e5e5; text-align: right; white-space: nowrap; }
   th:first-child, td:first-child { text-align: left; }
   tr.best { background: #fdf2e9; font-weight: 600; }
-  table.matrix td { text-align: center; }
+  table.matrix td, table.matrix th { text-align: center; }
   .no-data { color: #666; }
   .citation code { display: block; font-size: 0.85rem; white-space: normal; }
 </style>
