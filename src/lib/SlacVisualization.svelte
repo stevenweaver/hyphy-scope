@@ -1,6 +1,7 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import * as Plot from "@observablehq/plot";
+  import { parseSlacSites, classifySite, countSelection } from './utils/slac-utils';
 
   export let data: any;
 
@@ -13,6 +14,8 @@
     'dS': number;
     'Normalized dN-dS': number;
     'p-value': number;
+    'P[dN/dS > 1]': number;
+    'P[dN/dS < 1]': number;
     significance: string;
   }
 
@@ -28,11 +31,11 @@
   }
 
   // Reactive data processing
-  $: summary = data ? getSlacSummary(data) : null;
-  $: siteData = data ? getSlacSiteData(data) : [];
+  let pValueThreshold = 0.1;
+  $: summary = data ? getSlacSummary(data, pValueThreshold) : null;
+  $: siteData = data ? getSlacSiteData(data, pValueThreshold) : [];
 
   // Controls
-  let pValueThreshold = 0.1;
   let showOnlySignificant = false;
   let selectedVisualization = 'dnds';
 
@@ -44,7 +47,7 @@
 
   // Filtered and sorted data
   $: filteredData = showOnlySignificant 
-    ? siteData.filter(site => site['p-value'] <= pValueThreshold)
+    ? siteData.filter(site => site.significance !== 'Not Significant')
     : siteData;
 
   $: sortedData = [...filteredData].sort((a, b) => {
@@ -71,27 +74,9 @@
   let pvaluePlotContainer: HTMLDivElement;
 
   // Utility Functions
-  function getSlacSummary(data: any): SlacSummary {
-    const mleData = data.MLE?.content?.['0']?.['by-site']?.AVERAGED || data.MLE?.content?.['0'] || [];
-    const pThreshold = 0.1;
-    
-    
-    let significantSites = 0;
-    let positivelySelected = 0;
-    let negativelySelected = 0;
-
-    mleData.forEach((site: any) => {
-      const dS = site[5] || 0;     // dS rate
-      const dN = site[6] || 0;     // dN rate  
-      const dnds = dS > 0 ? dN / dS : 0; // Calculate dN/dS ratio
-      const pValue = site[8] || 1; // P[dN/dS > 1] probability
-      
-      if (pValue <= pThreshold) {
-        significantSites++;
-        if (dnds > 1) positivelySelected++;
-        else negativelySelected++;
-      }
-    });
+  function getSlacSummary(data: any, pThreshold: number): SlacSummary {
+    const sites = parseSlacSites(data);
+    const { positive, negative } = countSelection(sites, pThreshold);
 
     // Try different possible locations for sequence count
     let sequenceCount = 0;
@@ -110,49 +95,39 @@
     
     return {
       sequences: sequenceCount,
-      sites: mleData.length,
+      sites: sites.length,
       partitions: Object.keys(data['data partitions'] || {}).length,
-      testedSites: mleData.length,
-      significantSites,
-      positivelySelected,
-      negativelySelected,
+      testedSites: sites.length,
+      significantSites: positive + negative,
+      positivelySelected: positive,
+      negativelySelected: negative,
       pValueThreshold: pThreshold
     };
   }
 
-  function getSlacSiteData(data: any): SlacSiteData[] {
-    const mleData = data.MLE?.content?.['0']?.['by-site']?.AVERAGED || data.MLE?.content?.['0'] || [];
-    const partitions = data['data partitions'] || {};
-    
-    return mleData.map((site: any, index: number) => {
-      const dN = site[6] || 0;     // dN rate
-      const dS = site[5] || 0;     // dS rate
-      const dnds = dS > 0 ? dN / dS : 0; // Calculate dN/dS ratio
-      const pValue = site[8] || 1; // P[dN/dS > 1] probability  
-      const normalizedDiff = site[7] || (dN - dS); // dN-dS scaled value
+  function getSlacSiteData(data: any, threshold: number): SlacSiteData[] {
+    return parseSlacSites(data).map((s) => {
+      const selection = classifySite(s, threshold);
+      // p-value of the test in the direction the site is leaning
+      const pValue = selection === 'negative' ? s.pNegative
+        : selection === 'positive' ? s.pPositive
+        : s.dN > s.dS ? s.pPositive : s.pNegative;
 
       return {
-        site: index + 1,
-        partition: getPartitionForSite(index, partitions),
-        'dN/dS': dnds,
-        'dN': dN,
-        'dS': dS,
-        'Normalized dN-dS': normalizedDiff,
+        site: s.site,
+        partition: s.partition,
+        'dN/dS': s.dNdS,
+        'dN': s.dN,
+        'dS': s.dS,
+        'Normalized dN-dS': s.normalizedDiff,
         'p-value': pValue,
-        significance: getSignificanceCategory(pValue, dnds)
+        'P[dN/dS > 1]': s.pPositive,
+        'P[dN/dS < 1]': s.pNegative,
+        significance: selection === 'positive' ? 'Positive Selection'
+          : selection === 'negative' ? 'Negative Selection'
+          : 'Not Significant'
       };
     });
-  }
-
-  function getPartitionForSite(siteIndex: number, partitions: any): number {
-    // Simple partition assignment - could be more sophisticated
-    return 1;
-  }
-
-  function getSignificanceCategory(pValue: number, dnds: number): string {
-    if (pValue > pValueThreshold) return 'Not Significant';
-    if (dnds > 1) return 'Positive Selection';
-    return 'Negative Selection';
   }
 
   function getSignificanceColor(significance: string): string {
@@ -313,8 +288,11 @@
     mounted = true;
   });
 
+  // Re-run when the plot selector changes too: the containers for newly selected plots are
+  // only created by the DOM update that follows, so wait for it before drawing into them.
   $: if (mounted && siteData.length > 0) {
-    renderPlots();
+    selectedVisualization;
+    tick().then(renderPlots);
   }
 
   function renderPlots() {
@@ -356,7 +334,7 @@
   function formatValue(value: any, column: string): string {
     if (typeof value !== 'number') return String(value);
     
-    if (column === 'p-value') {
+    if (column === 'p-value' || column === 'P[dN/dS > 1]' || column === 'P[dN/dS < 1]') {
       return value < 0.001 ? value.toExponential(2) : value.toFixed(4);
     }
     if (column === 'dN/dS' || column === 'dN' || column === 'dS') {
@@ -375,6 +353,8 @@
     { key: 'dS', label: 'dS', sortable: true },
     { key: 'Normalized dN-dS', label: 'Normalized dN-dS', sortable: true },
     { key: 'p-value', label: 'p-value', sortable: true },
+    { key: 'P[dN/dS > 1]', label: 'P[dN/dS > 1]', sortable: true },
+    { key: 'P[dN/dS < 1]', label: 'P[dN/dS < 1]', sortable: true },
     { key: 'significance', label: 'Significance', sortable: true }
   ];
 </script>

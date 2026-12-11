@@ -134,9 +134,17 @@ export function createMemeSiteRatesPlot(data: MemeSiteData[]): any {
     },
     marks: [
       // Alpha rates as horizontal ticks
-      Plot.tickX(processedData.filter(d => d.type === "alpha"), {
-        x: "codon",
-        y: "rate",
+      // (Plot.tickX needs a band scale on y, which clashes with the sqrt rate scale)
+      Plot.link(processedData.filter(d => d.type === "alpha").map(d => ({
+        x1: d.codon - 0.4,
+        x2: d.codon + 0.4,
+        rate: d.rate,
+        class: d.class
+      })), {
+        x1: "x1",
+        x2: "x2",
+        y1: "rate",
+        y2: "rate",
         stroke: "class",
         strokeWidth: 2
       }),

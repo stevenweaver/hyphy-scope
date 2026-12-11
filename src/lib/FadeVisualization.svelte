@@ -1,85 +1,41 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
-  import * as Plot from "@observablehq/plot";
+  import {
+    FADE_DEFAULT_BAYES_FACTOR,
+    getFadeResidues,
+    getFadeResidueCounts,
+    getFadeSelectedSites,
+    getFadeSiteRows,
+    getFadeSummary
+  } from './utils/fade-utils.js';
 
-  export let data: any;
+  export let data: any = null;
+  export let bayesFactorThreshold: number = FADE_DEFAULT_BAYES_FACTOR;
+
+  let selectedResidue = '';
+  let initialisedFor: any = null;
 
   $: summary = data ? getFadeSummary(data) : null;
-  $: biasData = data ? getBiasData(data) : [];
+  $: residues = data ? getFadeResidues(data) : [];
+  $: counts = data ? getFadeResidueCounts(data, bayesFactorThreshold) : [];
 
-  let biasContainer: HTMLDivElement;
-
-  function getFadeSummary(data: any) {
-    const testResults = data['test results'] || {};
-    return {
-      sequences: data.input?.sequences || 0,
-      sites: data.input?.sites || 0,
-      partitions: Object.keys(data['data partitions'] || {}).length,
-      pValue: testResults['p-value'] || 1,
-      lrt: testResults.LRT || 0,
-      hasDirectionalBias: (testResults['p-value'] || 1) <= 0.05
-    };
+  // Start on the residue with the most supported sites once per result.
+  $: if (data && data !== initialisedFor) {
+    initialisedFor = data;
+    const best = [...counts].sort((a, b) => b.sites - a.sites)[0];
+    selectedResidue = best?.residue ?? residues[0] ?? '';
   }
 
-  function getBiasData(data: any) {
-    // Simplified bias data extraction
-    const branchAttrs = data['branch attributes'] || {};
-    const biases = [];
-    
-    Object.entries(branchAttrs).forEach(([branch, attrs]: [string, any]) => {
-      if (attrs && attrs.bias) {
-        biases.push({
-          branch,
-          bias: attrs.bias,
-          direction: attrs.bias > 0 ? 'Positive' : 'Negative'
-        });
-      }
-    });
-    
-    return biases;
+  $: totalSites = counts.reduce((n, c) => n + c.sites, 0);
+  $: selectedSites = data && selectedResidue ? getFadeSelectedSites(data, selectedResidue, bayesFactorThreshold) : [];
+  $: testedSites = data && selectedResidue ? getFadeSiteRows(data, selectedResidue).length : 0;
+
+  function fmt(value: number, digits = 3): string {
+    return Number.isFinite(value) ? value.toFixed(digits) : '';
   }
 
-  function createBiasPlot(data: any[]): any {
-    if (!data.length) return null;
-
-    return Plot.plot({
-      title: "Directional Selection Bias",
-      width: 800,
-      height: 300,
-      x: { label: "Branch", type: "band" },
-      y: { label: "Bias Score", grid: true },
-      color: { legend: true },
-      marks: [
-        Plot.ruleY([0], { stroke: "#666", strokeDasharray: "3,3" }),
-        Plot.barY(data, {
-          x: "branch",
-          y: "bias",
-          fill: "direction",
-          title: d => `${d.branch}\nBias: ${d.bias.toFixed(3)}\nDirection: ${d.direction}`
-        })
-      ]
-    });
-  }
-
-  // Initialize plots when data is available and component is mounted
-  let mounted = false;
-  
-  onMount(() => {
-    mounted = true;
-  });
-
-  $: if (mounted && biasData.length > 0) {
-    renderPlots();
-  }
-
-  function renderPlots() {
-    if (biasContainer) {
-      const plot = createBiasPlot(biasData);
-      if (plot) {
-        biasContainer.innerHTML = '';
-        biasContainer.appendChild(plot);
-      }
-    }
+  function fmtBayesFactor(value: number): string {
+    if (!Number.isFinite(value)) return '';
+    return value >= 1e6 ? value.toExponential(2) : value.toFixed(2);
   }
 </script>
 
@@ -89,7 +45,7 @@
   {:else}
     <div class="analysis-info">
       <h2>FADE Analysis Results</h2>
-      <p><strong>FUBAR Approach to Directional Evolution</strong> tests for directional selection toward specific amino acids.</p>
+      <p><strong>FUBAR Approach to Directional Evolution</strong> tests, for each amino acid, which sites of a protein alignment evolve toward that residue at accelerated rates.</p>
     </div>
 
     {#if summary}
@@ -103,23 +59,85 @@
           <div class="tile-description">Sites</div>
         </div>
         <div class="tile">
-          <div class="tile-number" style="color: {summary.hasDirectionalBias ? '#e3243b' : '#666'}">
-            {summary.pValue.toExponential(3)}
-          </div>
-          <div class="tile-description">p-value</div>
+          <div class="tile-number">{summary.residues}</div>
+          <div class="tile-description">Residues tested</div>
         </div>
         <div class="tile">
-          <div class="tile-number" style="color: {summary.hasDirectionalBias ? '#e3243b' : '#666'}">
-            {summary.hasDirectionalBias ? 'YES' : 'NO'}
-          </div>
-          <div class="tile-description">Directional Bias</div>
+          <div class="tile-number" style="color: {totalSites > 0 ? '#e3243b' : '#666'}">{totalSites}</div>
+          <div class="tile-description">Site/residue pairs with BF &ge; {bayesFactorThreshold}</div>
         </div>
       </div>
+      <p class="settings-line">
+        {#if summary.model}Model: {summary.model}. {/if}{#if summary.method}Method: {summary.method}. {/if}{#if summary.gridSize !== null}Grid: {summary.gridSize} points per dimension.{/if}
+      </p>
     {/if}
 
-    <div class="plot-section">
-      <h3>Directional Selection Bias</h3>
-      <div class="plot-container" bind:this={biasContainer}></div>
+    <div class="controls">
+      <label>
+        Bayes factor threshold
+        <input type="number" min="1" step="1" bind:value={bayesFactorThreshold} />
+      </label>
+      <label>
+        Residue
+        <select bind:value={selectedResidue}>
+          {#each residues as residue}
+            <option value={residue}>{residue}</option>
+          {/each}
+        </select>
+      </label>
+    </div>
+
+    <div class="table-section">
+      <h3>Sites per residue</h3>
+      <table class="results-table">
+        <thead>
+          <tr><th>Residue</th><th>Sites with BF &ge; {bayesFactorThreshold}</th></tr>
+        </thead>
+        <tbody>
+          {#each counts as c}
+            <tr class:active={c.residue === selectedResidue} on:click={() => (selectedResidue = c.residue)}>
+              <td>{c.residue}</td>
+              <td>{c.sites}</td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="table-section">
+      <h3>Directional selection toward {selectedResidue}</h3>
+      {#if selectedSites.length === 0}
+        <p class="empty">No sites (of {testedSites} tested) show directional selection toward {selectedResidue} at a Bayes factor of {bayesFactorThreshold} or higher.</p>
+      {:else}
+        <div class="table-scroll">
+          <table class="results-table">
+            <thead>
+              <tr>
+                <th>Site</th>
+                <th>Rate</th>
+                <th>Bias</th>
+                <th>Prob[bias&gt;0]</th>
+                <th>Bayes factor</th>
+                <th>Composition</th>
+                <th>Substitutions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {#each selectedSites as row}
+                <tr>
+                  <td>{row.site}</td>
+                  <td>{fmt(row.rate)}</td>
+                  <td>{fmt(row.bias)}</td>
+                  <td>{fmt(row.probability)}</td>
+                  <td>{fmtBayesFactor(row.bayesFactor)}</td>
+                  <td>{row.composition}</td>
+                  <td>{row.substitutions}</td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        </div>
+      {/if}
     </div>
 
     <div class="citation">
@@ -178,17 +196,7 @@
     border-left: 4px solid #fd7e14;
   }
 
-  .plot-section {
-    margin-bottom: 2rem;
-  }
 
-  .plot-container {
-    min-height: 300px;
-    border: 1px solid #ddd;
-    border-radius: 4px;
-    padding: 1rem;
-    overflow-x: auto;
-  }
 
   .citation {
     margin-top: 2rem;
@@ -209,4 +217,14 @@
     margin: 0 0 1rem 0;
     color: #333;
   }
+  .settings-line { color: #666; font-size: 0.9rem; margin: -1rem 0 1.5rem; }
+  .controls { display: flex; flex-wrap: wrap; gap: 1.5rem; margin-bottom: 1.5rem; }
+  .controls label { display: flex; flex-direction: column; font-size: 0.9rem; color: #333; gap: 0.25rem; }
+  .table-section { margin-bottom: 2rem; }
+  .table-scroll { overflow-x: auto; }
+  .results-table { border-collapse: collapse; font-size: 0.9rem; }
+  .results-table th, .results-table td { padding: 0.35rem 0.75rem; border-bottom: 1px solid #ddd; text-align: left; }
+  .results-table tbody tr { cursor: default; }
+  .results-table tbody tr.active { background: #fff3e6; }
+  .empty { color: #666; }
 </style>

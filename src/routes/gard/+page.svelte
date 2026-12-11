@@ -194,8 +194,8 @@
     <ul>
       <li><strong>Breakpoint position:</strong> Location where recombination occurred</li>
       <li><strong>Support values:</strong> Statistical support for each breakpoint</li>
-      <li><strong>Confidence intervals:</strong> Uncertainty in breakpoint positions</li>
-      <li><strong>p-value &lt; 0.05:</strong> Significant evidence for recombination</li>
+      <li><strong>Fragment trees:</strong> Different topologies between fragments indicate recombination</li>
+      <li><strong>&Delta; c-AIC:</strong> Improvement over the model without breakpoints</li>
       <li><strong>Model improvement:</strong> Better fit with recombination model</li>
     </ul>
 
@@ -207,10 +207,11 @@
     <h3>Data Format</h3>
     <p>The component expects GARD analysis results in JSON format with the following structure:</p>
     <ul>
-      <li><code>breakpoints</code> - Array of detected breakpoint locations</li>
-      <li><code>p-value</code> - Overall significance of recombination detection</li>
-      <li><code>recombinants</code> - Information about recombinant sequences</li>
-      <li><code>input</code> - Input parameters (sequences, sites)</li>
+      <li><code>breakpointData</code> - Site range and tree of each fragment of the best model</li>
+      <li><code>trees</code> - Newick string for each fragment</li>
+      <li><code>siteBreakPointSupport</code> - Support for each candidate breakpoint site</li>
+      <li><code>improvements</code> - Change in c-AIC as breakpoints are added</li>
+      <li><code>input</code> - Input parameters ("number of sequences", "number of sites")</li>
     </ul>
 
     <h3>Applications</h3>

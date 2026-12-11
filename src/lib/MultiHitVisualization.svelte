@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, afterUpdate } from 'svelte';
+  import { escapeHtml } from './utils/escape-html';
   import * as d3 from 'd3';
   import * as Plot from '@observablehq/plot';
   import type { MultiHitResults, ERThresholds } from './utils/multi-hit-utils.js';
@@ -163,8 +164,8 @@
 
         return `<div style="padding: 8px; background: white; border: 1px solid #ddd; border-radius: 4px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
           <div style="margin-bottom: 4px;"><strong>Substitution:</strong></div>
-          <div style="font-family: monospace;">${sourceCodon} (${sourceAA}) → ${targetCodon} (${targetAA})</div>
-          <div style="margin-top: 4px;"><strong>Count:</strong> ${count}</div>
+          <div style="font-family: monospace;">${escapeHtml(sourceCodon)} (${escapeHtml(sourceAA)}) → ${escapeHtml(targetCodon)} (${escapeHtml(targetAA)})</div>
+          <div style="margin-top: 4px;"><strong>Count:</strong> ${escapeHtml(count)}</div>
         </div>`;
       }
     });
@@ -243,8 +244,8 @@
                 .style('opacity', 1)
                 .html(`
                   <div><strong>Substitution:</strong></div>
-                  <div style="font-family: monospace;">${sourceCodon} (${sourceAA}) → ${targetCodon} (${targetAA})</div>
-                  <div style="margin-top: 4px;"><strong>Count:</strong> ${count}</div>
+                  <div style="font-family: monospace;">${escapeHtml(sourceCodon)} (${escapeHtml(sourceAA)}) → ${escapeHtml(targetCodon)} (${escapeHtml(targetAA)})</div>
+                  <div style="margin-top: 4px;"><strong>Count:</strong> ${escapeHtml(count)}</div>
                 `)
                 .style('left', (event.clientX + 10) + 'px')
                 .style('top', (event.clientY - 10) + 'px');
