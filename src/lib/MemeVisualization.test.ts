@@ -42,9 +42,13 @@ describe('MemeVisualization Component', () => {
     await new Promise(resolve => setTimeout(resolve, 100));
 
     // Check for summary tiles - use getAllBy for numbers that may appear multiple times
-    expect(screen.getByText('8')).toBeInTheDocument(); // sequences
-    expect(screen.getAllByText('3')).toHaveLength(1); // sites
-    expect(screen.getAllByText('1')).toHaveLength(2); // partitions and other tiles
+    // (scoped to the tiles: the site table now also renders numeric cells)
+    const tileNumbers = Array.from(document.querySelectorAll('.tile-number')).map(
+      (el) => el.textContent?.trim()
+    );
+    expect(tileNumbers).toContain('8'); // sequences
+    expect(tileNumbers.filter((n) => n === '3')).toHaveLength(1); // sites
+    expect(tileNumbers.filter((n) => n === '1')).toHaveLength(2); // partitions and other tiles
   });
 
   it('renders controls section', async () => {
@@ -124,9 +128,9 @@ describe('MemeVisualization Component', () => {
     await new Promise(resolve => setTimeout(resolve, 100));
 
     // Check for MEME class checkboxes (Diversifying, Neutral, Invariable)
-    expect(screen.getByText('Diversifying')).toBeInTheDocument();
-    expect(screen.getByText('Neutral')).toBeInTheDocument();
-    expect(screen.getByText('Invariable')).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Diversifying' })).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Neutral' })).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Invariable' })).toBeInTheDocument();
   });
 
   it('processes site data correctly for MEME analysis', async () => {

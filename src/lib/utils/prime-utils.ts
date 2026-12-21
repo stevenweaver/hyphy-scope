@@ -1,3 +1,4 @@
+import { escapeHtml } from './escape-html';
 import * as d3 from 'd3';
 import { phylotree } from 'phylotree';
 
@@ -408,7 +409,7 @@ export function plotSiteTree(
         legend.style.cssText = "position: absolute; top: 10px; right: 10px; background: white; padding: 8px; border: 1px solid #ccc; border-radius: 4px; font-size: 11px; color: #333; box-shadow: 0 2px 4px rgba(0,0,0,0.1); pointer-events: none; z-index: 100;";
         const ramp = d3.quantize(d3.interpolateRdBu, 10).reverse();
         legend.innerHTML = `
-          <div style="font-weight: bold; margin-bottom: 6px; color: black; border-bottom: 1px solid #eee; padding-bottom: 2px;">\u0394 ${colorProp}</div>
+          <div style="font-weight: bold; margin-bottom: 6px; color: black; border-bottom: 1px solid #eee; padding-bottom: 2px;">\u0394 ${escapeHtml(colorProp)}</div>
           <div style="display: flex; align-items: center; gap: 8px;">
             <span style="color: #666;">Decrease</span>
             <div style="height: 12px; width: 100px; background: linear-gradient(to right, ${ramp.join(',')}); border: 1px solid #ddd;"></div>

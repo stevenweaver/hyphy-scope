@@ -19,6 +19,7 @@
 	 *     alongside real zeros conflates "the model said nothing" with "we never asked".
 	 */
 	import { onMount } from 'svelte';
+	import { escapeHtml } from './utils/escape-html';
 	import {
 		getAxomemeAttributes,
 		getScoredSites,
@@ -128,9 +129,9 @@
 		try {
 			plotContainer.appendChild(createAxomemePlot(plotType, sites));
 		} catch (e) {
-			plotContainer.innerHTML = `<p class="axomeme-error">Could not render this plot: ${
+			plotContainer.innerHTML = `<p class="axomeme-error">Could not render this plot: ${escapeHtml(
 				(e as Error).message
-			}</p>`;
+			)}</p>`;
 		}
 	}
 

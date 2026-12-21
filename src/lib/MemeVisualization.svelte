@@ -29,7 +29,7 @@
 
   // Core state
   let attributes: any = {};
-  let sitesTable: [MemeSiteData[], any[], any] = [[], [], {}];
+  let sitesTable: [MemeSiteData[], Record<string, string>, any] = [[], {}, {}];
   let testedBranches: Record<string, string> | null = null;
   let tileSpecs: any[] = [];
   let plotDescription: string = "";
@@ -158,8 +158,11 @@
     updatePlot();
   }
 
-  function formatValue(value: any, formatter: (v: any) => any): string {
-    return formatter ? formatter(value) : String(value);
+  function formatValue(value: any): string {
+    if (typeof value === 'number') {
+      return Number.isInteger(value) ? String(value) : value.toFixed(3);
+    }
+    return String(value);
   }
 </script>
 
@@ -291,7 +294,7 @@
           <table>
             <thead>
               <tr>
-                {#each sitesTable[1] as [key, description]}
+                {#each Object.entries(sitesTable[1]) as [key, description]}
                   <th title={description}>{key}</th>
                 {/each}
               </tr>
@@ -299,9 +302,9 @@
             <tbody>
               {#each filteredSiteData as row}
                 <tr>
-                  {#each sitesTable[1] as [key]}
+                  {#each Object.keys(sitesTable[1]) as key}
                     <td>
-                      {@html formatValue(row[key], sitesTable[2][key])}
+                      {formatValue(row[key])}
                     </td>
                   {/each}
                 </tr>
