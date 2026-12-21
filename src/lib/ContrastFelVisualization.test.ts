@@ -13,6 +13,23 @@ import threeGroup from '../test/fixtures/contrast-fel-three-group.json';
 import hivRt from '../test/fixtures/contrast-fel-hiv-rt.json';
 
 describe('parseContrastFel', () => {
+  it('accepts the lowercase overall header written by older HyPhy releases', () => {
+    // Contrast-FEL 0.2 wrote 'p-value (overall)'; current releases write 'P-value (overall)'.
+    const legacy = JSON.parse(JSON.stringify(threeGroup));
+    legacy.MLE.headers = legacy.MLE.headers.map(([h, d]: [string, string]) => [
+      h === 'P-value (overall)' ? 'p-value (overall)' : h,
+      d
+    ]);
+    const current = parseContrastFel(threeGroup)!;
+    const m = parseContrastFel(legacy);
+    expect(m, 'a legacy-header file was rejected').not.toBeNull();
+    expect(m!.tests.map((t) => t.label)).toEqual(current.tests.map((t) => t.label));
+    expect(m!.sites.map((s) => s.pvalues['P-value (overall)'])).toEqual(
+      current.sites.map((s) => s.pvalues['P-value (overall)'])
+    );
+    expect(countSignificantByP(m!, 0.05)).toEqual(countSignificantByP(current, 0.05));
+  });
+
   it('finds every column by header, for three groups', () => {
     const m = parseContrastFel(threeGroup)!;
     expect(m.groups).toEqual(['A', 'B', 'C']);

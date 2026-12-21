@@ -55,9 +55,12 @@ export interface ContrastFelModel {
 export const OVERALL_P = 'P-value (overall)';
 export const OVERALL_Q = 'Q-value (overall)';
 
-const BETA = /^beta \((.+)\)$/;
-const SUBS = /^subs \((.+)\)$/;
-const PAIR = /^P-value for (.+) vs (.+)$/;
+// Header capitalisation has changed between HyPhy releases (older Contrast-FEL wrote
+// 'p-value (overall)'), so column names are matched without regard to case.
+const BETA = /^beta \((.+)\)$/i;
+const SUBS = /^subs \((.+)\)$/i;
+const PAIR = /^P-value for (.+) vs (.+)$/i;
+const sameHeader = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 function finite(v: unknown): number | null {
   return typeof v === 'number' && Number.isFinite(v) ? v : null;
@@ -69,7 +72,7 @@ export function parseContrastFel(json: any): ContrastFelModel | null {
   const content: Record<string, number[][]> | undefined = json?.MLE?.content;
   if (!Array.isArray(headers) || !content) return null;
 
-  const index = (name: string) => headers.findIndex(([h]) => h === name);
+  const index = (name: string) => headers.findIndex(([h]) => typeof h === 'string' && sameHeader(h, name));
   const alphaIdx = index('alpha');
   const pOverallIdx = index(OVERALL_P);
   if (alphaIdx < 0 || pOverallIdx < 0) return null;
@@ -81,7 +84,9 @@ export function parseContrastFel(json: any): ContrastFelModel | null {
     let m: RegExpMatchArray | null;
     if ((m = h.match(BETA))) betaCols.push({ name: m[1], index: i });
     else if ((m = h.match(SUBS))) subsCols.push({ name: m[1], index: i });
-    else if (h === OVERALL_P) tests.push({ key: h, label: 'Overall', index: i, description });
+    else if (sameHeader(h, OVERALL_P))
+      // keyed by the canonical name, which the plots and significance checks look up
+      tests.push({ key: OVERALL_P, label: 'Overall', index: i, description });
     else if ((m = h.match(PAIR)))
       tests.push({ key: h, label: `${m[1]} vs ${m[2]}`, groups: [m[1], m[2]], index: i, description });
   });
